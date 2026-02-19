@@ -101,9 +101,13 @@ export class FormPublico implements OnInit {
       }
 
       const equipos = formularioConfig.equipos ?? [];
-      const equipo = equipos.length > 0
-        ? equipos[Math.floor(Math.random() * equipos.length)]
-        : null;
+      let equipo: Equipo | null = null;
+      if (equipos.length > 0) {
+        const conteos = await this.supabase.obtenerConteosEquipos(formularioConfig.id);
+        equipo = equipos.reduce((min, eq) =>
+          (conteos[eq.nombre] ?? 0) < (conteos[min.nombre] ?? 0) ? eq : min
+        );
+      }
 
       await this.supabase.guardarRespuesta(
         formularioConfig.id,
