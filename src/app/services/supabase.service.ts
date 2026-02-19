@@ -100,6 +100,21 @@ export class SupabaseService {
     return (data ?? []) as RespuestaFormulario[];
   }
 
+  async obtenerConteosEquipos(formularioId: string): Promise<Record<string, number>> {
+    const { data, error } = await this.client
+      .from('respuestas')
+      .select('equipo')
+      .eq('formulario_id', formularioId);
+
+    if (error || !data) return {};
+    const conteos: Record<string, number> = {};
+    for (const r of data) {
+      const eq = (r as Record<string, unknown>)['equipo'] as string | null;
+      if (eq) conteos[eq] = (conteos[eq] ?? 0) + 1;
+    }
+    return conteos;
+  }
+
   // ─── Realtime ─────────────────────────────────────────────────────────────
 
   suscribirRespuestas(
