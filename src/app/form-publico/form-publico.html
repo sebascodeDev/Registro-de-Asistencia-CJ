@@ -1,0 +1,107 @@
+<div class="container">
+  <!-- Cargando -->
+  <div class="loading-state" *ngIf="cargando()">
+    <div class="loading-spinner"></div>
+    <p>Cargando formulario…</p>
+  </div>
+
+  <!-- Error sin formulario -->
+  <div class="error-state" *ngIf="!cargando() && errorMsg() && !config()">
+    <div class="error-icon">⚠</div>
+    <p>{{ errorMsg() }}</p>
+  </div>
+
+  <!-- Formulario cargado -->
+  <ng-container *ngIf="!cargando() && config() as cfg">
+    <header class="header">
+      <div class="header-glow"></div>
+      <img *ngIf="cfg.logo_url" [src]="cfg.logo_url" class="header-logo" alt="Logo" />
+      <h1>{{ cfg.titulo }}</h1>
+      <p *ngIf="cfg.descripcion" class="header-desc">{{ cfg.descripcion }}</p>
+      <p>Completa el formulario para registrar tu asistencia</p>
+    </header>
+
+    <main class="main-content">
+      <!-- Error de envío inline -->
+      <div class="inline-error" *ngIf="errorMsg()">
+        <span>{{ errorMsg() }}</span>
+        <button type="button" (click)="errorMsg.set(null)">×</button>
+      </div>
+
+      <!-- Éxito -->
+      <section class="form-section success-state" *ngIf="enviado()">
+        <div class="success-icon">✓</div>
+        <h2>¡Registro enviado!</h2>
+        <p>Tu asistencia fue registrada correctamente.</p>
+
+        <div class="color-badge" *ngIf="equipoAsignado">
+          <div
+            class="color-orb"
+            [style.background]="equipoAsignado.color"
+            [style.box-shadow]="'0 0 40px ' + equipoAsignado.color + 'BB, 0 0 12px ' + equipoAsignado.color + '66'"
+          ></div>
+          <div class="color-badge-info">
+            <span class="color-badge-label">Tu equipo asignado</span>
+            <span class="color-badge-name" [style.color]="equipoAsignado.color">
+              {{ equipoAsignado.nombre }}
+            </span>
+          </div>
+        </div>
+
+        <button type="button" class="btn-submit" (click)="enviarOtroRegistro()">
+          Registrar otro
+        </button>
+      </section>
+
+      <!-- Formulario dinámico -->
+      <section class="form-section" *ngIf="!enviado() && formulario">
+        <form [formGroup]="formulario" (ngSubmit)="onSubmit()">
+          <div class="empty-campos-form" *ngIf="campos().length === 0">
+            Este formulario no tiene campos configurados.
+          </div>
+
+          <div class="form-group" *ngFor="let campo of campos()">
+            <label [for]="campo.id">{{ campo.label }}</label>
+
+            <!-- Select -->
+            <select
+              *ngIf="campo.tipo === 'select'"
+              [id]="campo.id"
+              [formControlName]="campo.id"
+              [class.error]="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+              class="form-select"
+            >
+              <option value="" disabled selected>Selecciona una opción</option>
+              <option *ngFor="let opcion of campo.opciones" [value]="opcion">{{ opcion }}</option>
+            </select>
+
+            <!-- Inputs normales -->
+            <input
+              *ngIf="campo.tipo !== 'select'"
+              [type]="campo.tipo"
+              [id]="campo.id"
+              [formControlName]="campo.id"
+              [placeholder]="'Ingresa ' + campo.label.toLowerCase()"
+              [class.error]="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+            />
+
+            <div
+              class="error-message"
+              *ngIf="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+            >
+              {{ campo.label }} es obligatorio
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="formulario.invalid || enviando() || campos().length === 0"
+          >
+            {{ enviando() ? 'Enviando…' : 'Registrar Asistencia' }}
+          </button>
+        </form>
+      </section>
+    </main>
+  </ng-container>
+</div>

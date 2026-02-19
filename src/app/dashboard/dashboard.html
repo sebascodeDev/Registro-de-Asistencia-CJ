@@ -1,0 +1,309 @@
+<div class="dash-layout">
+
+  <!-- Overlay móvil -->
+  <div class="sidebar-overlay" *ngIf="sidebarAbierto()" (click)="sidebarAbierto.set(false)"></div>
+
+  <!-- ─── Sidebar izquierdo ─────────────────────────────────────────────────── -->
+  <aside class="dash-sidebar" [class.open]="sidebarAbierto()">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <span class="sidebar-brand-icon">◈</span>
+        <span class="sidebar-brand-name">Registro</span>
+      </div>
+      <button class="sidebar-close" type="button" (click)="sidebarAbierto.set(false)"
+        aria-label="Cerrar sidebar">×</button>
+    </div>
+
+    <div class="sidebar-actions">
+      <button type="button" class="btn-nuevo-sidebar" (click)="nuevoFormulario()">
+        + Nuevo formulario
+      </button>
+    </div>
+
+    <div class="sidebar-lista">
+      <p class="sidebar-empty" *ngIf="!cargandoInicial() && formularios.length === 0">
+        Sin formularios publicados
+      </p>
+      <button
+        *ngFor="let f of formularios"
+        type="button"
+        class="sidebar-form-item"
+        [class.activo]="formularioSeleccionado()?.id === f.id"
+        (click)="seleccionarFormulario(f)"
+      >
+        <span class="sidebar-form-nombre">{{ f.titulo }}</span>
+        <span class="sidebar-form-count" *ngIf="!f.cargandoConteo">
+          {{ f.conteoRespuestas }}
+        </span>
+        <span class="sidebar-form-count loading" *ngIf="f.cargandoConteo">…</span>
+      </button>
+    </div>
+
+    <button type="button" class="sidebar-back" (click)="irAlEditor()">
+      ‹ Ir al Editor
+    </button>
+  </aside>
+
+  <!-- ─── Panel principal ───────────────────────────────────────────────────── -->
+  <div class="dash-main">
+
+    <!-- Topbar para móvil -->
+    <div class="dash-topbar">
+      <button type="button" class="btn-sidebar-toggle" (click)="sidebarAbierto.set(true)">
+        ☰ Formularios
+      </button>
+      <span class="topbar-form-nombre" *ngIf="formularioSeleccionado()">
+        {{ formularioSeleccionado()!.titulo }}
+      </span>
+    </div>
+
+    <!-- Estado: sin selección -->
+    <div class="dash-empty-select" *ngIf="!formularioSeleccionado() && !cargandoInicial()">
+      <div class="empty-select-icon">◈</div>
+      <p>Selecciona un formulario</p>
+      <p class="empty-select-sub">
+        {{ formularios.length === 0
+          ? 'Aún no tienes formularios. Crea uno desde el editor.'
+          : 'Elige uno de la lista de la izquierda para ver sus respuestas.' }}
+      </p>
+      <button *ngIf="formularios.length === 0" type="button"
+        class="btn-nuevo-empty" (click)="nuevoFormulario()">
+        + Crear formulario
+      </button>
+    </div>
+
+    <!-- Detalle del formulario seleccionado -->
+    <div class="dash-detalle" *ngIf="formularioSeleccionado() as f">
+
+      <!-- Header detalle -->
+      <div class="detalle-header">
+        <div class="detalle-info">
+          <h1 class="detalle-titulo">{{ f.titulo }}</h1>
+          <span class="detalle-meta">
+            Guardado {{ f.guardadoEn | date:'dd/MM/yyyy HH:mm' }}
+            &nbsp;·&nbsp;
+            <strong class="detalle-count">{{ f.conteoRespuestas }}</strong>
+            {{ f.conteoRespuestas === 1 ? 'respuesta' : 'respuestas' }}
+          </span>
+        </div>
+        <div class="detalle-acciones">
+          <button type="button" class="btn-accion" (click)="editarFormulario(f)"
+            title="Editar en el editor">✎ Editar</button>
+          <button type="button" class="btn-accion" (click)="copiarEnlace(f)"
+            title="Copiar enlace público">⎘ Copiar</button>
+          <button type="button" class="btn-accion" (click)="abrirQR(f)"
+            title="Ver código QR">QR</button>
+          <button type="button" class="btn-accion btn-eliminar"
+            (click)="eliminarFormulario(f)" [disabled]="f.eliminando"
+            title="Eliminar formulario">
+            {{ f.eliminando ? '…' : '✕' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Enlace público -->
+      <a [href]="enlaceDe(f)" target="_blank" class="detalle-enlace">
+        {{ enlaceDe(f) }}
+      </a>
+
+      <!-- ─── Filtros ─────────────────────────────────────────────────────── -->
+      <div class="filtros-bar">
+        <!-- Búsqueda de texto -->
+        <div class="filtro-buscar">
+          <span class="filtro-icon">🔍</span>
+          <input
+            type="text"
+            class="filtro-input"
+            placeholder="Buscar en respuestas…"
+            [value]="filtroTexto()"
+            (input)="filtroTexto.set($any($event.target).value)"
+          />
+          <button *ngIf="filtroTexto()" type="button"
+            class="filtro-clear" (click)="filtroTexto.set('')"
+            aria-label="Limpiar búsqueda">×</button>
+        </div>
+
+        <!-- Filtro equipo -->
+        <select
+          *ngIf="equiposDisponibles().length > 0"
+          class="filtro-select"
+          [value]="filtroEquipo()"
+          (change)="filtroEquipo.set($any($event.target).value)"
+        >
+          <option value="">Todos los equipos</option>
+          <option *ngFor="let eq of equiposDisponibles()" [value]="eq">{{ eq }}</option>
+        </select>
+
+        <!-- Filtro fecha -->
+        <div class="filtro-fecha-tabs">
+          <button type="button" class="filtro-tab"
+            [class.activo]="filtroFecha() === 'todo'"
+            (click)="filtroFecha.set('todo')">Todo</button>
+          <button type="button" class="filtro-tab"
+            [class.activo]="filtroFecha() === 'hoy'"
+            (click)="filtroFecha.set('hoy')">Hoy</button>
+          <button type="button" class="filtro-tab"
+            [class.activo]="filtroFecha() === 'semana'"
+            (click)="filtroFecha.set('semana')">Semana</button>
+        </div>
+
+        <!-- Orden -->
+        <button type="button" class="filtro-orden"
+          (click)="filtroOrden.set(filtroOrden() === 'desc' ? 'asc' : 'desc')"
+          [title]="filtroOrden() === 'desc' ? 'Más reciente primero' : 'Más antiguo primero'">
+          {{ filtroOrden() === 'desc' ? '↓ Reciente' : '↑ Antiguo' }}
+        </button>
+
+        <!-- Toggle vista -->
+        <div class="vista-toggle">
+          <button type="button" [class.activo]="vistaMode() === 'tabla'" (click)="vistaMode.set('tabla')" title="Vista tabla">▤ Tabla</button>
+          <button type="button" [class.activo]="vistaMode() === 'cards'" (click)="vistaMode.set('cards')" title="Vista cards">⊞ Cards</button>
+        </div>
+
+        <!-- Exportar CSV -->
+        <button type="button" class="btn-export"
+          (click)="exportarCSV()"
+          [disabled]="respuestasFiltradas().length === 0"
+          title="Descargar CSV">↓ CSV</button>
+
+        <!-- Refrescar -->
+        <button type="button" class="btn-accion"
+          (click)="refrescarRespuestas()"
+          [disabled]="refrescando()"
+          title="Recargar respuestas">
+          {{ refrescando() ? '↻…' : '↻' }}
+        </button>
+      </div>
+
+      <!-- ─── Respuestas ──────────────────────────────────────────────────── -->
+
+      <!-- Cargando -->
+      <div class="resp-loading" *ngIf="f.cargandoRespuestas">
+        <div class="loading-spinner-sm"></div>
+        <span>Cargando respuestas…</span>
+      </div>
+
+      <!-- Sin respuestas -->
+      <div class="resp-empty" *ngIf="!f.cargandoRespuestas && f.respuestas.length === 0">
+        Aún no hay respuestas para este formulario.
+      </div>
+
+      <!-- Sin resultados con filtros -->
+      <div class="resp-empty resp-empty-filtros"
+        *ngIf="!f.cargandoRespuestas && f.respuestas.length > 0 && respuestasFiltradas().length === 0">
+        <p>Sin resultados para los filtros aplicados.</p>
+        <button type="button" class="btn-link" (click)="limpiarFiltros()">
+          Limpiar filtros
+        </button>
+      </div>
+
+      <!-- Vista tabla -->
+      <div class="resp-tabla-wrap"
+        *ngIf="vistaMode() === 'tabla' && !f.cargandoRespuestas && respuestasFiltradas().length > 0">
+        <div class="resp-count-bar">
+          <span class="resp-count-text">
+            {{ respuestasFiltradas().length }} de {{ f.respuestas.length }}
+            {{ f.respuestas.length === 1 ? 'respuesta' : 'respuestas' }}
+          </span>
+          <button type="button" class="btn-link"
+            *ngIf="filtroTexto() || filtroEquipo() || filtroFecha() !== 'todo'"
+            (click)="limpiarFiltros()">
+            Limpiar filtros
+          </button>
+        </div>
+        <table class="resp-tabla">
+          <thead>
+            <tr>
+              <th class="col-color">Equipo</th>
+              <th *ngFor="let campo of f.campos">{{ campo.label }}</th>
+              <th class="col-hora">Hora</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of respuestasFiltradas()">
+              <td class="col-color">
+                <span
+                  class="color-dot"
+                  [style.background]="r.color"
+                  [style.box-shadow]="'0 0 8px ' + r.color + '88'"
+                  [title]="r.equipo || r.color"
+                ></span>
+                <span class="equipo-dot-label" *ngIf="r.equipo">{{ r.equipo }}</span>
+              </td>
+              <td *ngFor="let campo of f.campos">
+                {{
+                  campo.tipo === 'date'
+                    ? (r.datos[campo.id] | date:'dd/MM/yyyy')
+                    : r.datos[campo.id] || '—'
+                }}
+              </td>
+              <td class="col-hora">{{ r.created_at | date:'dd/MM HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Vista cards -->
+      <div *ngIf="vistaMode() === 'cards' && !f.cargandoRespuestas && respuestasFiltradas().length > 0">
+        <div class="resp-count-bar">
+          <span class="resp-count-text">
+            {{ respuestasFiltradas().length }} de {{ f.respuestas.length }}
+            {{ f.respuestas.length === 1 ? 'respuesta' : 'respuestas' }}
+          </span>
+          <button type="button" class="btn-link"
+            *ngIf="filtroTexto() || filtroEquipo() || filtroFecha() !== 'todo'"
+            (click)="limpiarFiltros()">
+            Limpiar filtros
+          </button>
+        </div>
+        <div class="resp-cards-grid">
+          <div
+            *ngFor="let r of respuestasFiltradas()"
+            class="resp-card"
+            [style.border-left-color]="r.color"
+            [style.box-shadow]="'-3px 0 16px ' + r.color + '33, 0 4px 20px rgba(0,0,0,0.5)'"
+          >
+            <div class="resp-card-campos">
+              <div class="campo-extra" *ngFor="let campo of f.campos">
+                <span class="campo-extra-label">{{ campo.label }}</span>
+                <span class="campo-extra-valor">
+                  {{ campo.tipo === 'date' ? (r.datos[campo.id] | date:'dd/MM/yyyy') : r.datos[campo.id] || '—' }}
+                </span>
+              </div>
+            </div>
+            <div class="resp-card-meta">
+              <span class="color-dot"
+                [style.background]="r.color"
+                [style.box-shadow]="'0 0 8px ' + r.color + '88'"
+              ></span>
+              <span class="equipo-dot-label" *ngIf="r.equipo">{{ r.equipo }}</span>
+              <span class="hora-text" style="margin-left: auto">{{ r.created_at | date:'dd/MM HH:mm' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── Modal QR ─────────────────────────────────────────────────────────── -->
+    <div class="modal-overlay" *ngIf="mostrarModalQR()" (click)="cerrarQR()">
+      <div class="modal-glass" (click)="$event.stopPropagation()">
+        <button class="modal-close" type="button" (click)="cerrarQR()">×</button>
+        <h2 class="modal-title">{{ modalQRFormulario?.titulo }}</h2>
+        <p class="modal-subtitle">Comparte este código QR o el enlace directo</p>
+        <div class="qr-container">
+          <canvas #qrCanvas></canvas>
+        </div>
+        <div class="enlace-box">
+          <span class="enlace-url-modal">{{
+            modalQRFormulario ? enlaceDe(modalQRFormulario) : ''
+          }}</span>
+          <button type="button" class="btn-copiar"
+            (click)="modalQRFormulario && copiarEnlace(modalQRFormulario)">
+            Copiar enlace
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dash-main -->
+</div><!-- /dash-layout -->

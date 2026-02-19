@@ -1,0 +1,486 @@
+<div class="editor-layout">
+
+  <!-- ─── Top nav ────────────────────────────────────────────────────────────── -->
+  <nav class="top-nav">
+    <a routerLink="/" class="top-nav-brand">
+      <span class="top-nav-icon">◈</span>
+      <span class="top-nav-name">Registro</span>
+    </a>
+    <a routerLink="/dashboard" class="top-nav-link">☰ Mis formularios</a>
+  </nav>
+
+  <!-- ─── Cuerpo: dos columnas ────────────────────────────────────────────────── -->
+  <div class="editor-body">
+
+    <!-- ── Columna izquierda: configuración ── -->
+    <aside class="editor-aside">
+
+      <!-- Tabs de navegación -->
+      <nav class="tab-nav">
+        <button type="button" class="tab-btn" [class.activo]="tabActiva === 'campos'"     (click)="tabActiva = 'campos'">Campos</button>
+        <button type="button" class="tab-btn" [class.activo]="tabActiva === 'apariencia'" (click)="tabActiva = 'apariencia'">Apariencia</button>
+        <button type="button" class="tab-btn" [class.activo]="tabActiva === 'equipos'"    (click)="tabActiva = 'equipos'">Equipos</button>
+        <button type="button" class="tab-btn" [class.activo]="tabActiva === 'tema'"       (click)="tabActiva = 'tema'">Tema</button>
+      </nav>
+
+      <!-- ── Tab: Campos ── -->
+      <div class="tab-panel" *ngIf="tabActiva === 'campos'">
+        <div class="tab-section-title">Campos del formulario</div>
+
+        <div class="campos-lista">
+          <div class="empty-campos" *ngIf="campos.length === 0">
+            No hay campos. Agrega al menos uno.
+          </div>
+          <div class="campo-item" *ngFor="let campo of campos">
+            <span class="campo-item-label">{{ campo.label }}</span>
+            <div class="campo-item-badges">
+              <span class="campo-badge tipo">{{ campo.tipo }}</span>
+              <span class="campo-badge requerido" *ngIf="campo.requerido">req.</span>
+            </div>
+            <button
+              type="button"
+              class="btn-campo-eliminar"
+              (click)="eliminarCampo(campo.id)"
+              title="Eliminar campo"
+            >×</button>
+          </div>
+        </div>
+
+        <div class="tab-section-title">Agregar campo</div>
+        <form [formGroup]="formularioNuevoCampo" (ngSubmit)="agregarCampo()" class="gestor-form">
+          <div class="gestor-form-row">
+            <input
+              type="text"
+              formControlName="label"
+              placeholder="Nombre del campo"
+              class="gestor-input"
+            />
+            <select formControlName="tipo" class="gestor-select">
+              <option *ngFor="let t of tiposCampo" [value]="t.value">{{ t.label }}</option>
+            </select>
+          </div>
+          <div class="gestor-form-row" *ngIf="tipoNuevoCampo === 'select'">
+            <input
+              type="text"
+              formControlName="opciones"
+              placeholder="Opciones: Opción A, Opción B, ..."
+              class="gestor-input opciones-input"
+            />
+          </div>
+          <div class="gestor-form-row gestor-form-footer">
+            <label class="gestor-checkbox">
+              <input type="checkbox" formControlName="requerido" />
+              <span>Requerido</span>
+            </label>
+            <button
+              type="submit"
+              class="btn-agregar-campo"
+              [disabled]="formularioNuevoCampo.get('label')?.invalid"
+            >
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ── Tab: Apariencia ── -->
+      <div class="tab-panel" *ngIf="tabActiva === 'apariencia'">
+
+        <div class="tab-section-title">Título</div>
+        <input
+          type="text"
+          class="gestor-input"
+          [value]="tituloFormulario"
+          (input)="onTituloInput($event)"
+          placeholder="Registro de Asistencia"
+        />
+
+        <div class="tab-section-title">Descripción</div>
+        <textarea
+          class="gestor-input gestor-textarea"
+          [value]="descripcionFormulario"
+          (input)="descripcionFormulario = $any($event.target).value"
+          placeholder="Descripción opcional del formulario…"
+          rows="3"
+        ></textarea>
+
+        <div class="tab-section-title">Logo</div>
+        <div class="logo-upload-area" (click)="logoInput.click()">
+          <img *ngIf="logoUrl" [src]="logoUrl" class="logo-preview-img" alt="Logo preview" />
+          <span *ngIf="!logoUrl" class="logo-upload-placeholder">
+            <span class="logo-upload-icon">↑</span>
+            Subir imagen
+          </span>
+        </div>
+        <input
+          #logoInput
+          type="file"
+          accept="image/*"
+          (change)="onLogoUpload($event)"
+          style="display:none"
+        />
+        <button
+          *ngIf="logoUrl"
+          type="button"
+          class="btn-eliminar-logo"
+          (click)="eliminarLogo()"
+        >
+          Quitar logo
+        </button>
+      </div>
+
+      <!-- ── Tab: Equipos ── -->
+      <div class="tab-panel" *ngIf="tabActiva === 'equipos'">
+        <div class="tab-section-title">Equipos</div>
+
+        <!-- Toggle activar/desactivar asignación -->
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <span class="toggle-label">Asignación de equipos</span>
+            <span class="toggle-hint">Asigna un equipo al azar a cada respuesta</span>
+          </div>
+          <button
+            type="button"
+            class="toggle-switch"
+            [class.activo]="equiposActivos"
+            (click)="equiposActivos = !equiposActivos"
+            [title]="equiposActivos ? 'Desactivar' : 'Activar'"
+          >
+            <span class="toggle-thumb"></span>
+          </button>
+        </div>
+
+        <div class="equipos-lista">
+          <div class="equipo-item" *ngFor="let eq of equipos">
+            <span
+              class="equipo-swatch"
+              [style.background]="eq.color"
+              [style.box-shadow]="'0 0 8px ' + eq.color + '66'"
+            ></span>
+            <span class="equipo-nombre">{{ eq.nombre }}</span>
+            <button type="button" class="btn-equipo-eliminar" (click)="eliminarEquipo(eq.id)">×</button>
+          </div>
+          <p class="equipos-empty" *ngIf="equipos.length === 0">
+            Sin equipos definidos.
+          </p>
+        </div>
+
+        <div class="equipo-form">
+          <input
+            type="text"
+            class="gestor-input"
+            placeholder="Nombre del equipo"
+            [value]="nuevoEquipoNombre"
+            (input)="nuevoEquipoNombre = $any($event.target).value"
+          />
+          <input
+            type="color"
+            class="color-picker equipo-color-picker"
+            [value]="nuevoEquipoColor"
+            (input)="nuevoEquipoColor = $any($event.target).value"
+          />
+          <button
+            type="button"
+            class="btn-agregar-equipo"
+            (click)="agregarEquipo(nuevoEquipoNombre, nuevoEquipoColor)"
+            [disabled]="!nuevoEquipoNombre.trim()"
+          >
+            + Agregar
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Tab: Tema ── -->
+      <div class="tab-panel" *ngIf="tabActiva === 'tema'">
+        <div class="tab-section-title">Temas predefinidos</div>
+        <div class="temas-grid">
+          <button
+            *ngFor="let tema of temas"
+            type="button"
+            class="tema-swatch"
+            [class.active]="temaActual.id === tema.id && !bgCustom && !acentoCustom"
+            (click)="aplicarTema(tema)"
+            [title]="tema.nombre"
+          >
+            <span class="tema-swatch-color" [style.background]="tema.accentHex"></span>
+            <span class="tema-swatch-nombre">{{ tema.nombre }}</span>
+          </button>
+        </div>
+
+        <div class="tab-section-title">Personalizar</div>
+        <div class="tema-custom">
+          <div class="tema-custom-field">
+            <label class="apariencia-label">Fondo</label>
+            <div class="color-picker-wrap">
+              <input
+                type="color"
+                class="color-picker"
+                [value]="bgCustom || temaActual.bg"
+                (input)="onBgChange($event)"
+              />
+              <span class="color-picker-value">{{ bgCustom || temaActual.bg }}</span>
+            </div>
+          </div>
+          <div class="tema-custom-field">
+            <label class="apariencia-label">Acento</label>
+            <div class="color-picker-wrap">
+              <input
+                type="color"
+                class="color-picker"
+                [value]="acentoCustom || temaActual.accentHex"
+                (input)="onAcentoChange($event)"
+              />
+              <span class="color-picker-value">{{ acentoCustom || temaActual.accentHex }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Zona publicar (siempre visible al fondo) ── -->
+      <div class="aside-publicar">
+        <div class="inline-error-banner" *ngIf="publicarError()">
+          {{ publicarError() }}
+          <button type="button" (click)="publicarError.set(null)">×</button>
+        </div>
+        <div class="publicar-row">
+          <button
+            type="button"
+            class="btn-publicar"
+            (click)="publicarFormulario()"
+            [disabled]="publicando() || campos.length === 0"
+          >
+            <span *ngIf="!publicando()">
+              {{ formularioId() ? '↑ Actualizar' : '↑ Publicar formulario' }}
+            </span>
+            <span *ngIf="publicando()">Publicando…</span>
+          </button>
+          <button
+            *ngIf="formularioId()"
+            type="button"
+            class="btn-ver-qr"
+            (click)="abrirModalQR()"
+            title="Ver QR y enlace"
+          >QR</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ── Columna derecha: vista previa + formulario ── -->
+    <main class="editor-main">
+
+      <!-- Header del formulario -->
+      <header class="header">
+        <div class="header-glow" [style.background]="colorAsignado"></div>
+        <img *ngIf="logoUrl" [src]="logoUrl" class="header-logo" alt="Logo" />
+        <h1>{{ tituloFormulario || 'Registro de Asistencia' }}</h1>
+        <p *ngIf="descripcionFormulario" class="header-desc">{{ descripcionFormulario }}</p>
+        <p>Sistema de control de asistencia automático</p>
+      </header>
+
+      <!-- Enlace publicado -->
+      <div class="enlace-publicado" *ngIf="formularioId() && !mostrarModalQR()">
+        <span class="enlace-label">Enlace:</span>
+        <a [href]="enlacePublico()" target="_blank" class="enlace-url">{{ enlacePublico() }}</a>
+        <button type="button" class="btn-copiar-inline" (click)="copiarEnlace()">Copiar</button>
+      </div>
+
+      <!-- Formulario dinámico (preview interactivo) -->
+      <section class="form-section">
+        <form
+          [formGroup]="formulario"
+          (ngSubmit)="onSubmit()"
+          class="asistencia-form"
+        >
+          <div class="empty-campos-form" *ngIf="campos.length === 0">
+            Agrega campos desde la pestaña "Campos" para habilitar el formulario.
+          </div>
+
+          <div class="form-group" *ngFor="let campo of campos">
+            <label [for]="campo.id">{{ campo.label }}</label>
+
+            <select
+              *ngIf="campo.tipo === 'select'"
+              [id]="campo.id"
+              [formControlName]="campo.id"
+              [class.error]="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+              class="form-select"
+            >
+              <option value="" disabled selected>Selecciona una opción</option>
+              <option *ngFor="let opcion of campo.opciones" [value]="opcion">{{ opcion }}</option>
+            </select>
+
+            <input
+              *ngIf="campo.tipo !== 'select'"
+              [type]="campo.tipo"
+              [id]="campo.id"
+              [formControlName]="campo.id"
+              [placeholder]="'Ingresa ' + campo.label.toLowerCase()"
+              [class.error]="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+            />
+
+            <div
+              class="error-message"
+              *ngIf="formulario.get(campo.id)?.invalid && formulario.get(campo.id)?.touched"
+            >
+              {{ campo.label }} es obligatorio
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="formulario.invalid || campos.length === 0"
+          >
+            Registrar Asistencia
+          </button>
+        </form>
+      </section>
+
+      <!-- Lista de registros locales -->
+      <section class="list-section" *ngIf="registros.length > 0">
+        <h2>Registros de Asistencia</h2>
+        <div class="registros-grid">
+          <div
+            *ngFor="let registro of registros"
+            class="registro-card"
+            [style.border-left-color]="registro.color"
+            [style.box-shadow]="'-3px 0 20px ' + registro.color + '33, 0 4px 24px rgba(0,0,0,0.5)'"
+          >
+            <div class="registro-content">
+              <h3>{{ registro.campos[0]?.valor }}</h3>
+              <p class="registro-sub" *ngIf="registro.campos[1]">
+                {{ registro.campos[1].valor }}
+              </p>
+              <div class="registro-campos-extra" *ngIf="registro.campos.length > 2">
+                <div class="campo-extra" *ngFor="let c of registro.campos.slice(2)">
+                  <span class="campo-extra-label">{{ c.label }}</span>
+                  <span class="campo-extra-valor">
+                    {{ c.tipo === 'date' ? (c.valor | date:'dd/MM/yyyy') : c.valor }}
+                  </span>
+                </div>
+              </div>
+              <div class="registro-hora">
+                <span
+                  class="color-tag"
+                  [style.color]="registro.color"
+                  [style.border-color]="registro.color + '44'"
+                >{{ registro.color }}</span>
+                <span class="hora-text">{{ registro.hora }}</span>
+              </div>
+            </div>
+            <button class="btn-eliminar" (click)="eliminarRegistro(registro.id)">×</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Estado vacío -->
+      <section class="empty-state" *ngIf="registros.length === 0 && respuestasRemotely.length === 0">
+        <div class="empty-icon">📝</div>
+        <p>No hay registros de asistencia aún</p>
+        <p class="empty-subtitle">Completa el formulario para registrar tu primera asistencia</p>
+      </section>
+
+      <!-- Panel de respuestas remotas -->
+      <section class="respuestas-section" *ngIf="formularioId() && respuestasRemotely.length > 0">
+        <div class="resp-section-header">
+          <h2>
+            Respuestas recibidas
+            <span class="respuestas-count">{{ respuestasFiltradasEditor.length }}</span>
+          </h2>
+          <div class="resp-section-controls">
+            <div class="filtro-buscar-sm">
+              <input type="text" placeholder="Buscar…" [(ngModel)]="filtroRespuestas" />
+              <button type="button" *ngIf="filtroRespuestas" (click)="filtroRespuestas = ''">×</button>
+            </div>
+            <div class="vista-toggle">
+              <button type="button" [class.activo]="vistaModeRespuestas === 'cards'" (click)="vistaModeRespuestas = 'cards'" title="Cards">⊞</button>
+              <button type="button" [class.activo]="vistaModeRespuestas === 'tabla'" (click)="vistaModeRespuestas = 'tabla'" title="Tabla">▤</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista cards -->
+        <div class="registros-grid" *ngIf="vistaModeRespuestas === 'cards'">
+          <div
+            *ngFor="let r of respuestasFiltradasEditor"
+            class="registro-card"
+            [style.border-left-color]="r.color"
+            [style.box-shadow]="'-3px 0 20px ' + r.color + '33, 0 4px 24px rgba(0,0,0,0.5)'"
+          >
+            <div class="registro-content">
+              <div class="registro-campos-extra">
+                <div class="campo-extra" *ngFor="let campo of campos">
+                  <span class="campo-extra-label">{{ campo.label }}</span>
+                  <span class="campo-extra-valor">
+                    {{ campo.tipo === 'date' ? (r.datos[campo.id] | date:'dd/MM/yyyy') : r.datos[campo.id] }}
+                  </span>
+                </div>
+              </div>
+              <div class="registro-hora">
+                <span
+                  class="color-tag"
+                  [style.color]="r.color"
+                  [style.border-color]="r.color + '44'"
+                >{{ r.equipo || r.color }}</span>
+                <span class="hora-text">{{ r.created_at | date:'HH:mm:ss' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vista tabla -->
+        <div class="resp-tabla-wrap" *ngIf="vistaModeRespuestas === 'tabla'">
+          <div class="resp-empty-sm" *ngIf="respuestasFiltradasEditor.length === 0">Sin resultados.</div>
+          <table class="resp-tabla" *ngIf="respuestasFiltradasEditor.length > 0">
+            <thead>
+              <tr>
+                <th class="col-color">Equipo</th>
+                <th *ngFor="let c of campos">{{ c.label }}</th>
+                <th class="col-hora">Hora</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let r of respuestasFiltradasEditor">
+                <td class="col-color">
+                  <span class="color-dot"
+                    [style.background]="r.color"
+                    [style.box-shadow]="'0 0 8px ' + r.color + '88'"
+                  ></span>
+                  <span class="equipo-dot-label" *ngIf="r.equipo">{{ r.equipo }}</span>
+                </td>
+                <td *ngFor="let c of campos">
+                  {{ c.tipo === 'date' ? (r.datos[c.id] | date:'dd/MM/yyyy') : r.datos[c.id] || '—' }}
+                </td>
+                <td class="col-hora">{{ r.created_at | date:'HH:mm:ss' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ─── Modal QR ───────────────────────────────────────────────────────────── -->
+  <div class="modal-overlay" *ngIf="mostrarModalQR()" (click)="mostrarModalQR.set(false)">
+    <div class="modal-glass" (click)="$event.stopPropagation()">
+      <button class="modal-close" type="button" (click)="mostrarModalQR.set(false)">×</button>
+
+      <h2 class="modal-title">Formulario publicado</h2>
+      <p class="modal-subtitle">Comparte este código QR o el enlace directo</p>
+
+      <div class="qr-container">
+        <canvas #qrCanvas></canvas>
+      </div>
+
+      <div class="enlace-box">
+        <span class="enlace-url-modal">{{ enlacePublico() }}</span>
+        <button type="button" class="btn-copiar" (click)="copiarEnlace()">
+          Copiar enlace
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

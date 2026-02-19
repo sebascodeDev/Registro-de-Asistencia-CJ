@@ -1,0 +1,27 @@
+/* CSS Custom Properties - controladas por los temas */
+:root {
+  --bg:         #0a0a0a;
+  --accent-hex: #a855f7;
+  --accent-rgb: 168, 85, 247;
+  --glow-1:     rgba(236, 72, 153, 0.10);
+  --glow-2:     rgba(6, 182, 212, 0.10);
+  --glow-3:     rgba(168, 85, 247, 0.08);
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg);
+  color: #fafafa;
+  font-family: system-ui, -apple-system, sans-serif;
+  background-image:
+    radial-gradient(ellipse at 20% 50%, var(--glow-1) 0%, transparent 55%),
+    radial-gradient(ellipse at 80% 80%, var(--glow-2) 0%, transparent 55%),
+    radial-gradient(ellipse at 40% 20%, var(--glow-3) 0%, transparent 55%);
+  background-attachment: fixed;
+  transition: background-color 0.4s ease;
+}

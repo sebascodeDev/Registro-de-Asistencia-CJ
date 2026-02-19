@@ -1,0 +1,389 @@
+@use '../shared/mixins' as *;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  color: $text-primary;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 20px;
+  min-height: 100vh;
+}
+
+// ─── Estados ──────────────────────────────────────────────────────────────────
+
+.loading-state {
+  @include flex-center;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 60vh;
+  color: $text-secondary;
+
+  p {
+    font-size: 0.95rem;
+  }
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  border: 3px solid rgba(var(--accent-rgb), 0.2);
+  border-top-color: var(--accent-hex);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-state {
+  @include flex-center;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 60vh;
+  color: $error-color;
+  text-align: center;
+  padding: 20px;
+
+  .error-icon {
+    font-size: 2.5rem;
+    opacity: 0.7;
+  }
+
+  p {
+    font-size: 1rem;
+    max-width: 360px;
+  }
+}
+
+.inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(248, 113, 113, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.25);
+  border-radius: 10px;
+  color: $error-color;
+  font-size: 0.875rem;
+  margin-bottom: 16px;
+
+  button {
+    background: none;
+    border: none;
+    color: $error-color;
+    cursor: pointer;
+    font-size: 1.2rem;
+    line-height: 1;
+    opacity: 0.7;
+    @include transition;
+    flex-shrink: 0;
+
+    &:hover { opacity: 1; }
+  }
+}
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+
+.header {
+  text-align: center;
+  padding: 48px 20px;
+  border-radius: 16px;
+  margin-bottom: 30px;
+  @include transition;
+  @include glass-surface;
+  position: relative;
+  overflow: hidden;
+
+  .header-glow {
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--accent-hex);
+    filter: blur(80px);
+    opacity: 0.15;
+    pointer-events: none;
+    @include transition;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+    color: $text-primary;
+    position: relative;
+    z-index: 1;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: $text-secondary;
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.header-logo {
+  display: block;
+  max-height: 72px;
+  max-width: 200px;
+  width: auto;
+  margin: 0 auto 16px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  border-radius: 8px;
+}
+
+.header-desc {
+  font-size: 0.9rem;
+  color: $text-secondary;
+  max-width: 480px;
+  margin: 0 auto 8px;
+  line-height: 1.55;
+  position: relative;
+  z-index: 1;
+  opacity: 0.85;
+  white-space: pre-line;
+}
+
+// ─── Sección del formulario ───────────────────────────────────────────────────
+
+.main-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-section {
+  @include glass-surface;
+  padding: 30px;
+  border-radius: 16px;
+}
+
+// ─── Estado éxito ─────────────────────────────────────────────────────────────
+
+.success-state {
+  @include flex-center;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+  padding: 48px 30px;
+
+  .success-icon {
+    width: 56px;
+    height: 56px;
+    @include flex-center;
+    border-radius: 50%;
+    background: rgba(var(--accent-rgb), 0.12);
+    border: 1px solid rgba(var(--accent-rgb), 0.3);
+    font-size: 1.6rem;
+    color: var(--accent-hex);
+    margin-bottom: 4px;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: $text-primary;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: $text-secondary;
+  }
+}
+
+.empty-campos-form {
+  padding: 20px;
+  text-align: center;
+  color: $text-secondary;
+  font-size: 0.875rem;
+  border: 1px dashed rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  opacity: 0.7;
+  margin-bottom: 20px;
+}
+
+// ─── Grupos de formulario ─────────────────────────────────────────────────────
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+
+  label {
+    font-weight: 500;
+    color: rgba(250, 250, 250, 0.8);
+    font-size: 0.875rem;
+    letter-spacing: 0.02em;
+  }
+
+  input {
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    background: rgba(255, 255, 255, 0.05);
+    color: $text-primary;
+    @include transition;
+
+    &:focus {
+      outline: none;
+      border-color: rgba(var(--accent-rgb), 0.6);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.12);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    &.error {
+      border-color: rgba(248, 113, 113, 0.5);
+      box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.08);
+    }
+
+    &::placeholder {
+      color: rgba(250, 250, 250, 0.22);
+    }
+
+    &[type='date']::-webkit-calendar-picker-indicator {
+      filter: invert(1) opacity(0.35);
+      cursor: pointer;
+    }
+  }
+
+  .form-select {
+    padding: 12px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    background: rgba(255, 255, 255, 0.05);
+    color: $text-primary;
+    cursor: pointer;
+    @include transition;
+
+    &:focus {
+      outline: none;
+      border-color: rgba(var(--accent-rgb), 0.6);
+      box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.12);
+    }
+
+    &.error {
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+
+    option {
+      background: #1a1a1a;
+      color: $text-primary;
+    }
+  }
+}
+
+.error-message {
+  color: $error-color;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+// ─── Badge de color asignado ──────────────────────────────────────────────────
+
+.color-badge {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.color-orb {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.color-badge-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.color-badge-label {
+  font-size: 0.78rem;
+  color: $text-secondary;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.color-badge-name {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+// ─── Botón submit ─────────────────────────────────────────────────────────────
+
+.btn-submit {
+  width: 100%;
+  padding: 14px 32px;
+  background: rgba(var(--accent-rgb), 0.85);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  @include transition;
+  letter-spacing: 0.02em;
+  margin-top: 4px;
+
+  &:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(var(--accent-rgb), 0.35);
+    background: rgba(var(--accent-rgb), 1);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// ─── Responsive ───────────────────────────────────────────────────────────────
+
+@media (max-width: 600px) {
+  .container {
+    padding: 15px;
+  }
+
+  .header {
+    padding: 32px 15px;
+
+    h1 {
+      font-size: 1.6rem;
+    }
+  }
+
+  .form-section {
+    padding: 20px;
+  }
+}
